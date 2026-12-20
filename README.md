@@ -44,3 +44,10 @@ Workflow `.github/workflows/pages.yml` menjalankan ujian dan menyediakan aset ra
 Aktifkan **Settings → Pages → Source: GitHub Actions**. Build boleh dijalankan pada repositori peribadi; job penerbitan sengaja dilangkau selagi repositori peribadi. Pada pelan semasa, penerbitan GitHub Pages memerlukan repositori awam. Keterlihatan mesti ditukar hanya dengan persetujuan pemilik. Selepas Pages dikonfigurasi, jalankan workflow melalui **Actions → Deploy LENSA Live → Run workflow**. Push seterusnya ke `main` menerbitkan kemas kini secara automatik.
 
 Untuk pratonton tempatan, jalankan `python3 scripts/prepare-assets.py`. CSP disediakan dalam HTML kerana GitHub Pages tidak menyokong fail `_headers`. Tiada rakaman pengguna, data sesi, token, atau identiti projek Sites diperlukan dalam repositori.
+
+
+## Pembaikan kamera v0.2
+
+Pratonton video tidak lagi menunggu model analisis atau AudioContext. Video dipaparkan dengan atribut muted/autoplay/playsinline yang ditetapkan pada elemen. Main balik yang disekat mempunyai butang manual; audio yang belum aktif boleh diaktifkan melalui sentuhan pengguna. Mod Kamera sahaja boleh dipilih apabila akses mikrofon menghalang permintaan gabungan. Izin yang ditolak tidak dicuba semula secara automatik.
+
+Panel diagnostik membezakan HTTPS, API media, polisi halaman dan nama ralat tangkapan. Kamera/mikrofon masih memerlukan izin pengguna. Pautan penuh dalam Safari/Chrome disyorkan jika paparan dalam aplikasi menyekat akses. Ujian simulasi meliputi model/autoplay yang belum selesai, penolakan izin, polisi disekat, dan penamatan trek; ujian kamera fizikal iPhone/Android masih diperlukan.

@@ -20,7 +20,9 @@ jobs:
         run: |
           node --check dist/app.mjs
           node --check dist/sw.js
+          node --check dist/capture.mjs
           node checks/metrics.test.mjs
+          node checks/capture.test.mjs
           node checks/github-pages.test.mjs
       - name: Prepare checksum-pinned models and runtime
         run: python3 scripts/prepare-assets.py
