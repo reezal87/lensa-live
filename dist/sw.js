@@ -1,4 +1,4 @@
-const BASE=self.registration.scope,PREFIX=`lensa-${BASE}-`,CACHE=PREFIX+'camera-fix-v2';
+const BASE=self.registration.scope,PREFIX=`lensa-${BASE}-`,CACHE=PREFIX+'english-v3';
 const relative=['./','index.html','app.css','app.mjs','capture.mjs','metrics.mjs','manifest.webmanifest','assets/icon-192.png','assets/icon-512.png'];
 const models=['assets/vision_bundle.mjs','assets/face_landmarker.task','assets/pose_landmarker_lite.task','assets/wasm/vision_wasm_internal.js','assets/wasm/vision_wasm_internal.wasm','assets/wasm/vision_wasm_nosimd_internal.js','assets/wasm/vision_wasm_nosimd_internal.wasm'];
 const core=relative.map(p=>new URL(p,BASE).href),allowed=new Set([...relative,...models].map(p=>new URL(p,BASE).pathname));
