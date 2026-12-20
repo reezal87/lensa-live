@@ -1,0 +1,7 @@
+.openai/
+node_modules/
+checks/*.tgz
+dist/assets/*.task
+dist/assets/vision_bundle.mjs
+dist/assets/wasm/
+__pycache__/

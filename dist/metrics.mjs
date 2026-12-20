@@ -1,0 +1,39 @@
+export const finite=Number.isFinite;
+export const median=a=>quantile(a,.5);
+export function quantile(a,q){const x=a.filter(finite).sort((a,b)=>a-b);if(!x.length)return null;const p=(x.length-1)*q,i=Math.floor(p);return x[i]+(x[Math.ceil(p)]-x[i])*(p-i)}
+export function iqr(a){const lo=quantile(a,.25),hi=quantile(a,.75);return lo===null?null:hi-lo}
+export function rmsDb(data){let s=0;for(const x of data)s+=x*x;const rms=Math.sqrt(s/data.length);return {rms,db:rms>0?20*Math.log10(rms):null}}
+export function pitchAC(input,sampleRate){
+ const step=Math.max(1,Math.floor(sampleRate/16000)),n=Math.floor(input.length/step),x=new Float32Array(n);let mean=0;
+ for(let i=0;i<n;i++){let v=0;for(let j=0;j<step;j++)v+=input[i*step+j];x[i]=v/step;mean+=x[i]}
+ mean/=n;let energy=0;for(let i=0;i<n;i++){x[i]-=mean;energy+=x[i]*x[i]};if(energy/n<1e-7)return {hz:null,strength:0};
+ const sr=sampleRate/step,min=Math.floor(sr/450),max=Math.min(Math.ceil(sr/65),Math.floor(n/2)),cor=new Float32Array(max+1);let best=0,lag=0;
+ for(let t=min;t<=max;t++){let sum=0,a=0,b=0;for(let j=0;j<n-t;j++){sum+=x[j]*x[j+t];a+=x[j]*x[j];b+=x[j+t]*x[j+t]};cor[t]=sum/Math.sqrt(a*b||1)}
+ // First strong local peak suppresses integer-multiple octave errors.
+ for(let t=min+1;t<max;t++)if(cor[t]>cor[t-1]&&cor[t]>=cor[t+1]&&cor[t]>.65){if(cor[t]>best){best=cor[t];lag=t}if(best>.90)break}
+ if(!lag||best<.65)return {hz:null,strength:best};const l=cor[lag-1],c=cor[lag],r=cor[lag+1],den=l-2*c+r,offset=Math.abs(den)>1e-8?.5*(l-r)/den:0;
+ return {hz:sr/(lag+Math.max(-.5,Math.min(.5,offset))),strength:best};
+}
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+export function faceMeasures(points,width,height){
+ const p=points.map(v=>({x:v.x*width,y:v.y*height}));
+ const ear=ids=>{const[a,b,c,d,e,f]=ids.map(i=>p[i]);return(distance(b,f)+distance(c,e))/(2*distance(a,d))};
+ const left=ear([33,160,158,133,153,144]),right=ear([362,385,387,263,373,380]);
+ const ec1={x:(p[33].x+p[133].x)/2,y:(p[33].y+p[133].y)/2},ec2={x:(p[362].x+p[263].x)/2,y:(p[362].y+p[263].y)/2};
+ return {earLeft:left,earRight:right,ear:(left+right)/2,lip:distance(p[13],p[14])/distance(p[61],p[291]),roll:Math.atan2(ec2.y-ec1.y,ec2.x-ec1.x)*180/Math.PI};
+}
+export function deviation(current,baseline){
+ if(baseline.length<30)return null;
+ const specs=[['ear',.02],['lip',.04],['roll',1]],z=[];
+ for(const [key,floor]of specs){const samples=baseline.map(v=>v[key]).filter(finite),m=median(samples);if(!finite(current[key])||m===null)continue;const mad=median(samples.map(x=>Math.abs(x-m)));z.push(Math.abs(current[key]-m)/Math.max(1.4826*mad,floor))}
+ return z.length?10*Math.min(median(z)/3,1):null;
+}
+export function scores(rows,current,faceBase){
+ const window=rows.filter(r=>r.t>=current.t-5),voices=window.filter(r=>finite(r.hz)),audio=window.filter(r=>finite(r.db));
+ const fullVoice=rows.filter(r=>finite(r.hz)),fullAudio=rows.filter(r=>finite(r.db));
+ let vocal=null,continuity=null,editorial=null;
+ if(current.t>=15&&audio.length>=10){continuity=10*audio.filter(r=>r.audioActive).length/audio.length;
+  if(voices.length>=5&&voices.length/audio.length>=.2&&fullVoice.length>=15){const baseHz=median(fullVoice.map(r=>r.hz));const semi=a=>a.map(r=>12*Math.log2(r.hz/baseHz));const p=iqr(semi(voices))/Math.max(iqr(semi(fullVoice))||0,.1),d=iqr(audio.map(r=>r.db))/Math.max(iqr(fullAudio.map(r=>r.db))||0,.1);vocal=10/(1+.5*(p+d));editorial=.6*continuity+.4*vocal}}
+ return {editorial,vocal,continuity,deviation:current.t>=15?deviation(current,faceBase):null};
+}
+export function csv(rows){const keys=['t','subjectEpoch','hz','pitchStrength','db','audioActive','ear','earLeft','earRight','lip','roll','shoulderTilt','blinks','editorial','vocal','continuity','deviation'];const labels=['masa_s','sasaran_ke','nada_hz','kekuatan_autokorelasi','aras_dbfs','aktiviti_audio_anggaran','ear','ear_kiri','ear_kanan','nisbah_bukaan_bibir','condong_kepala_2d_darjah','condong_bahu_2d_darjah','calon_kelipan_kumulatif','keyakinan_editorial_0_10','kestabilan_vokal_0_10','kesinambungan_audio_0_10','sisihan_geometri_0_10'];return '\uFEFF'+labels.join(',')+'\n'+rows.map(r=>keys.map(k=>typeof r[k]==='boolean'?Number(r[k]):finite(r[k])?Number(r[k].toFixed(5)):'').join(',')).join('\n')}
