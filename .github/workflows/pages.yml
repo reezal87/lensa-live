@@ -21,9 +21,11 @@ jobs:
           node --check dist/app.mjs
           node --check dist/sw.js
           node --check dist/capture.mjs
+          node --check dist/local-video.mjs
           node checks/metrics.test.mjs
           node checks/capture.test.mjs
           node checks/github-pages.test.mjs
+          node checks/local-video.test.mjs
       - name: Prepare checksum-pinned models and runtime
         run: python3 scripts/prepare-assets.py
       - uses: actions/upload-pages-artifact@v3

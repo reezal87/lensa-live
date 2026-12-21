@@ -38,10 +38,22 @@ MediaPipe Web is pinned to `0.10.22-rc.20250304`. Runtime assets are self-hosted
 
 GitHub Pages uses **Settings → Pages → Source: GitHub Actions**. `.github/workflows/pages.yml` validates JavaScript and measurements, prepares checksum-pinned models/runtime, and publishes `dist/`. Pushes to `main` publish automatically. The application supports project subpaths such as `/lensa-live/`; cache clearing is limited to this app's scope.
 
-## Version 0.3
+## Version 0.3 (English interface)
 
 The interface, accessibility labels, permission diagnostics, notifications, screenshot/recording overlays, exports and reports use English. The HTML and PWA manifest declare English. A new service-worker cache version replaces the previous interface after the browser updates and reloads it.
 
 Camera preview starts without waiting for analysis models or AudioContext. Manual preview/audio buttons support browser autoplay restrictions. Permission denials are not retried automatically; a camera-only option is available. Unit tests verify startup while models/autoplay are pending and cleanup on pause/end.
 
 Browser UI and deployment can be checked remotely. Real iPhone/Android camera, microphone, model performance, installation and offline operation still require testing on the target device. No API keys, credentials, user recordings or session datasets are included in this repository.
+
+## Version 0.4: device video and iris geometry
+
+Select **Analysis source → Analyse video from device**, choose a downloaded video, wait for metadata/models and tap **Start analysis**. No upload endpoint or camera/microphone permission is involved. A temporary blob URL references the file; the app does not read it into a whole-file JavaScript buffer or save it in IndexedDB, localStorage or Cache Storage. End session/page exit revokes the URL, closes the audio graph and clears temporary results. The original video is never deleted.
+
+This version imposes a 250 MB / 30-minute clip limit as an application resource guard, not a guarantee of phone performance. Codec support depends on the browser; MP4 H.264/AAC is recommended. Analysis proceeds at normal playback speed with no seeking. Keep the app in the foreground. Pause retains the selected video and results; End releases them. File audio is routed through Web Audio for measurements and original playback; unsupported or blocked audio analysis is marked unavailable. Silent/absent audio does not produce a fabricated pitch. Recording remains a live-mode feature; device videos support screenshots, CSV/JSON and printable report exports.
+
+Timestamps use video position, not wall-clock time. Stalled playback and insufficiently decoded frames do not create repeated samples. Sample intervals may be longer than 0.5 seconds on slow devices. Baselines accumulate over analysed samples; earlier scores are not retrospectively rescored with future data. Exports identify video time and partial/completed playback; completed playback does not guarantee successful detection in every frame. JSON schema is `lensa-live/2`; CSV appends iris offsets and source/time/playback-status columns. File names are displayed as text on the device and are not included in reports or uploads.
+
+The two iris centres are highlighted when 478 landmarks and sufficiently open eyes are available. Iris horizontal/vertical offsets are the mean of both iris centres relative to their eye-corner midpoints, expressed as a percentage of eye width. The calculation follows each eye axis, reducing in-plane head-tilt effects; head pose, glasses, lighting and model error can still affect it. This is not pupil diameter, calibrated gaze or eye contact, and is not used in the heuristic scores or to infer personality, deception, secrecy or guilt. Missing/closed-eye data stays N/A.
+
+`node checks/local-video.test.mjs` covers limits, media-time sampling, audio measurement routing, pause/resume, stalled/decode gaps, completion/partial exports, resource cancellation/cleanup and iris-coordinate transformations. Physical iPhone/Android video/audio and model performance still need device testing.

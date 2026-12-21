@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import {LocalVideo,validateVideoFile,validateVideoMetadata,VIDEO_LIMITS} from '../dist/local-video.mjs';
+import {irisOffsets,csv} from '../dist/metrics.mjs';
+import {harness} from './capture.test.mjs';
+const file={name:'clip.mp4',type:'video/mp4',size:12000};
+assert.throws(()=>validateVideoFile({...file,size:0}),/non-empty/);
+assert.throws(()=>validateVideoFile({...file,size:VIDEO_LIMITS.bytes+1}),/250 MB/);
+assert.throws(()=>validateVideoFile({...file,type:'text/html'}),/video file/);
+validateVideoFile({...file,type:'',name:'clip.MOV'});
+assert.throws(()=>validateVideoMetadata({duration:Infinity,videoWidth:640,videoHeight:480}),/finite/);
+assert.throws(()=>validateVideoMetadata({duration:1801,videoWidth:640,videoHeight:480}),/30 minutes/);
+assert.throws(()=>validateVideoMetadata({duration:5,videoWidth:0,videoHeight:0}),/video track/);
+const h=harness({fileMode:true}),t=h.context.testing;
+await t.chooseDeviceVideo({...file,name:'<script>not markup</script>.mp4'});
+assert.equal(t.state(),'ready');assert.equal(h.requested(),0,'Selecting a local file must not request camera/microphone');
+assert.ok(h.get('video-file-info').textContent.includes('<script>not markup</script>'));
+const local=t.local(),v=local.video;assert.equal(v.muted,false,'Original audio is not muted');
+await t.start();await new Promise(setImmediate);assert.equal(t.state(),'running');assert.equal(h.requested(),0);
+v.currentTime=.6;t.loop(1600);assert.equal(t.rows().length,1);assert.ok(Math.abs(t.rows()[0].hz-132)<1,'File audio samples reach the measurement pipeline');assert.equal(t.rows()[0].t,.6,'Timestamp comes from video position, not performance clock');
+t.loop(500000);assert.equal(t.rows().length,1,'Stalled playback must not manufacture extra samples');
+v.currentTime=1.2;v.readyState=1;t.loop(500100);assert.equal(t.rows().length,1,'Insufficient decoded data must not be sampled');v.readyState=2;t.loop(500200);assert.equal(t.rows().length,2);
+await t.pauseSession();assert.equal(v.paused,true);assert.equal(local.context.state,'suspended');assert.equal(t.rows().length,2);assert.equal(t.elapsed(),1.2);
+await t.start();await new Promise(setImmediate);assert.equal(t.state(),'running');v.currentTime=1.8;t.loop(500900);assert.equal(t.rows().length,3);assert.equal(t.rows()[2].t,1.8);
+v.currentTime=3;v.ended=true;v.onended();assert.equal(t.state(),'complete');assert.equal(local.completed,true);assert.equal(h.get('start').disabled,true);assert.equal(h.get('export-json').disabled,false,'Completed video retains results for export');assert.equal(h.get('record').disabled,true);
+await t.endSession();assert.equal(t.rows().length,0);assert.equal(t.local(),null);assert.deepEqual(h.revoked,['blob:local-test']);assert.equal(local.context,null);assert.equal(t.state(),'idle');assert.equal(h.get('video-file').value,'');
+await t.chooseDeviceVideo(file);await t.start();await new Promise(setImmediate);const second=t.local();second.video.currentTime=2;second.video.onseeking();assert.equal(t.state(),'complete');assert.equal(second.completed,false,'A seek does not claim a complete analysis');await t.endSession();
+// Cancellation during metadata preparation releases the blob reference and ignores late events.
+const cancel=harness({fileMode:true});const preparing=cancel.context.testing.chooseDeviceVideo(file);await cancel.context.testing.endSession();await preparing;assert.equal(cancel.context.testing.local(),null);assert.equal(cancel.revoked.length,1);
+// Iris geometry is invariant to uniform translation, scale and in-plane rotation.
+const points=Array.from({length:478},()=>({x:0,y:0}));points[33]={x:0,y:0};points[133]={x:100,y:0};points[468]={x:60,y:10};points[362]={x:200,y:0};points[263]={x:300,y:0};points[473]={x:260,y:10};
+const a=irisOffsets(points,.25,.25);assert.deepEqual(a,{irisX:10,irisY:10});const angle=.35;const transformed=points.map(p=>({x:20+2*(p.x*Math.cos(angle)-p.y*Math.sin(angle)),y:40+2*(p.x*Math.sin(angle)+p.y*Math.cos(angle))}));const b=irisOffsets(transformed,.25,.25);assert.ok(Math.abs(b.irisX-a.irisX)<1e-9&&Math.abs(b.irisY-a.irisY)<1e-9);
+assert.deepEqual(irisOffsets(points,.05,.25),{irisX:null,irisY:null});assert.deepEqual(irisOffsets(points.slice(0,468),.25,.25),{irisX:null,irisY:null});
+assert.ok(csv([{t:1,...a}]).includes('iris_horizontal_eye_width_percent'));
+assert.ok(csv([{t:1,...a}],{source:'device-video',completed:false}).includes('device-video,video-position-seconds,partial'));
+assert.ok(csv([{t:1,...a}],{source:'device-video',completed:true}).includes('device-video,video-position-seconds,completed'));
+console.log('Passed: local file validation, original audio routing, video-time sampling, stall/decode gaps, pause/resume, completion/partial exports, cancellation/disposal, and eye-relative iris geometry.');

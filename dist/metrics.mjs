@@ -20,7 +20,14 @@ export function faceMeasures(points,width,height){
  const ear=ids=>{const[a,b,c,d,e,f]=ids.map(i=>p[i]);return(distance(b,f)+distance(c,e))/(2*distance(a,d))};
  const left=ear([33,160,158,133,153,144]),right=ear([362,385,387,263,373,380]);
  const ec1={x:(p[33].x+p[133].x)/2,y:(p[33].y+p[133].y)/2},ec2={x:(p[362].x+p[263].x)/2,y:(p[362].y+p[263].y)/2};
- return {earLeft:left,earRight:right,ear:(left+right)/2,lip:distance(p[13],p[14])/distance(p[61],p[291]),roll:Math.atan2(ec2.y-ec1.y,ec2.x-ec1.x)*180/Math.PI};
+ const iris=irisOffsets(p,left,right);
+ return {earLeft:left,earRight:right,ear:(left+right)/2,lip:distance(p[13],p[14])/distance(p[61],p[291]),roll:Math.atan2(ec2.y-ec1.y,ec2.x-ec1.x)*180/Math.PI,...iris};
+}
+// Eye-relative geometry only. Not a calibrated gaze estimate or pupil measurement.
+export function irisOffsets(p,earA,earB){
+ const missing={irisX:null,irisY:null};if(p.length<478||!finite(earA)||!finite(earB)||earA<.12||earB<.12)return missing;
+ const eye=(i,a,b)=>{let A=p[a],B=p[b],I=p[i];if(![A,B,I].every(v=>v&&finite(v.x)&&finite(v.y)))return null;if(A.x>B.x)[A,B]=[B,A];const dx=B.x-A.x,dy=B.y-A.y,d2=dx*dx+dy*dy;if(d2<1)return null;const x=I.x-(A.x+B.x)/2,y=I.y-(A.y+B.y)/2,u=(x*dx+y*dy)/d2,v=(-x*dy+y*dx)/d2;if(Math.abs(u)>.6||Math.abs(v)>.35)return null;return {x:u*100,y:v*100}};
+ const a=eye(468,33,133),b=eye(473,362,263);return a&&b?{irisX:(a.x+b.x)/2,irisY:(a.y+b.y)/2}:missing;
 }
 export function deviation(current,baseline){
  if(baseline.length<30)return null;
@@ -36,4 +43,4 @@ export function scores(rows,current,faceBase){
   if(voices.length>=5&&voices.length/audio.length>=.2&&fullVoice.length>=15){const baseHz=median(fullVoice.map(r=>r.hz));const semi=a=>a.map(r=>12*Math.log2(r.hz/baseHz));const p=iqr(semi(voices))/Math.max(iqr(semi(fullVoice))||0,.1),d=iqr(audio.map(r=>r.db))/Math.max(iqr(fullAudio.map(r=>r.db))||0,.1);vocal=10/(1+.5*(p+d));editorial=.6*continuity+.4*vocal}}
  return {editorial,vocal,continuity,deviation:current.t>=15?deviation(current,faceBase):null};
 }
-export function csv(rows){const keys=['t','subjectEpoch','hz','pitchStrength','db','audioActive','ear','earLeft','earRight','lip','roll','shoulderTilt','blinks','editorial','vocal','continuity','deviation'];const labels=['time_s','target_segment','pitch_hz','autocorrelation_strength','level_dbfs','estimated_audio_activity','ear','ear_left','ear_right','lip_opening_ratio','head_tilt_2d_degrees','shoulder_tilt_2d_degrees','cumulative_blink_candidates','editorial_confidence_0_10','vocal_stability_0_10','audio_continuity_0_10','geometry_deviation_0_10'];return '\uFEFF'+labels.join(',')+'\n'+rows.map(r=>keys.map(k=>typeof r[k]==='boolean'?Number(r[k]):finite(r[k])?Number(r[k].toFixed(5)):'').join(',')).join('\n')}
+export function csv(rows,meta={}){const keys=['t','subjectEpoch','hz','pitchStrength','db','audioActive','ear','earLeft','earRight','lip','roll','shoulderTilt','blinks','editorial','vocal','continuity','deviation','irisX','irisY'];const labels=['time_s','target_segment','pitch_hz','autocorrelation_strength','level_dbfs','estimated_audio_activity','ear','ear_left','ear_right','lip_opening_ratio','head_tilt_2d_degrees','shoulder_tilt_2d_degrees','cumulative_blink_candidates','editorial_confidence_0_10','vocal_stability_0_10','audio_continuity_0_10','geometry_deviation_0_10','iris_horizontal_eye_width_percent','iris_vertical_eye_width_percent'];const context=[meta.source==='device-video'?'device-video':'live',meta.source==='device-video'?'video-position-seconds':'active-session-seconds',meta.source==='device-video'?(meta.completed?'completed':'partial'):'not-applicable'];return '\uFEFF'+[...labels,'source','time_reference','video_playback_status'].join(',')+'\n'+rows.map(r=>[...keys.map(k=>typeof r[k]==='boolean'?Number(r[k]):finite(r[k])?Number(r[k].toFixed(5)):''),...context].join(',')).join('\n')}
