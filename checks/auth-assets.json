@@ -1,0 +1,42 @@
+{
+  "ort.wasm.min.mjs": {
+    "sha256": "6ef726f355b791129f7ddf3f62e7877a16b9b777abe87004b8ab306e6b9cf265",
+    "url": "npm:onnxruntime-web@1.22.0/dist/ort.wasm.min.mjs"
+  },
+  "ort-wasm-simd-threaded.mjs": {
+    "sha256": "30dd851d9c00622940500f71ddd2ff8820c5cb65270816080175b958705385a8",
+    "url": "npm:onnxruntime-web@1.22.0/dist/ort-wasm-simd-threaded.mjs"
+  },
+  "ort-wasm-simd-threaded.wasm": {
+    "sha256": "71aef04959c5c1b6de461b6538e2058e306610034a85aad2742d0c7fd4533fe4",
+    "url": "npm:onnxruntime-web@1.22.0/dist/ort-wasm-simd-threaded.wasm"
+  },
+  "model-card.md": {
+    "sha256": "d6aa7b277ea93b9b656132053d3bc8178f7f440e1281ff4f6a0ac73eee43178d",
+    "url": "https://huggingface.co/onnx-community/Deep-Fake-Detector-v2-Model-ONNX/resolve/4ea3d66dfb1bedca29727c6a0c6fa061d5f3f9c9/README.md"
+  },
+  "config.json": {
+    "sha256": "d4de7306401cddb6101a46c48d167f9d7bae0ce065e28fae2693c983797e64c8",
+    "url": "https://huggingface.co/onnx-community/Deep-Fake-Detector-v2-Model-ONNX/resolve/4ea3d66dfb1bedca29727c6a0c6fa061d5f3f9c9/config.json"
+  },
+  "preprocessor_config.json": {
+    "sha256": "ae9bb157b9629887cc74913a4e7c12c9308f374f0930e8072320e8f2e1583c5e",
+    "url": "https://huggingface.co/onnx-community/Deep-Fake-Detector-v2-Model-ONNX/resolve/4ea3d66dfb1bedca29727c6a0c6fa061d5f3f9c9/preprocessor_config.json"
+  },
+  "ONNX-RUNTIME-LICENSE.txt": {
+    "sha256": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c",
+    "url": "https://raw.githubusercontent.com/microsoft/onnxruntime/v1.22.0/LICENSE"
+  },
+  "ThirdPartyNotices.txt": {
+    "sha256": "e9e90971a8e75a9a8ac0c6412e29c1202d079998389915aa485f46c816c3b4cc",
+    "url": "https://raw.githubusercontent.com/microsoft/onnxruntime/v1.22.0/ThirdPartyNotices.txt"
+  },
+  "MODEL-LICENSE.txt": {
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+  },
+  "model_quantized.onnx": {
+    "sha256": "3519c22b9695f99ddc00821228eeac91239065a90bfbdb4917858b3ec1dcfc42",
+    "url": "https://huggingface.co/onnx-community/Deep-Fake-Detector-v2-Model-ONNX/resolve/4ea3d66dfb1bedca29727c6a0c6fa061d5f3f9c9/onnx/model_quantized.onnx"
+  }
+}

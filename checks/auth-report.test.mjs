@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import * as core from '../dist/auth-core.mjs';
+const elements=new Map(),writes=[],crops=[];
+const ctx={drawImage(...args){if(args.length===9)crops.push(args)},clearRect(){},strokeRect(){},fillText(){}};
+const element=id=>({id,width:320,height:240,disabled:false,hidden:false,value:'',textContent:'',checked:false,getContext:()=>ctx,toDataURL:()=> 'data:image/png;base64,AA==',replaceChildren(){},append(){},click(){},addEventListener(){}});
+const get=id=>{if(!elements.has(id))elements.set(id,element(id));return elements.get(id)};
+const reportWindow={document:{write(s){writes.push(s)},close(){},getElementById:()=>element('print')},print(){}};
+const document={getElementById:get,createElement:()=>element('canvas'),querySelectorAll:()=>[]};
+const window={open:()=>reportWindow,addEventListener(){}};
+const context={...core,esc:core.escapeHTML,document,window,URL,Blob,Date,ImageData:class{},setTimeout:()=>1,clearTimeout(){},console};vm.createContext(context);
+let source=fs.readFileSync(new URL('../dist/authenticity.mjs',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replaceAll('import.meta.url',JSON.stringify('https://example.test/lensa-live/authenticity.mjs'));
+source+='\nthis.test={seed(){file={size:100,type:"image/png"};header={format:"PNG",fields:[],scope:"test"};frames=[{canvas:document.createElement("canvas"),t:null,originalWidth:640,originalHeight:480,scores:null,modelError:null,difference:null,regions:[{x:.1,y:.2,width:.3,height:.4,note:"<img src=x onerror=alert(1)>",alternative:"ordinary compression"}]}];},data,clear};';vm.runInContext(source,context);
+context.test.seed();get('auth-print').onclick();assert.equal(writes.length,1);const html=writes[0];assert.ok(html.includes('Region cannot be localised'));assert.ok(html.includes('unverified annotation'));assert.ok(html.includes('&lt;img src=x onerror=alert(1)&gt;'));assert.ok(!html.includes('<img src=x'));assert.ok(html.includes('ordinary compression'));assert.ok(html.includes('Recommended next steps'));assert.ok(html.includes('Check unavailable'));assert.equal(crops.length,1);assert.equal(crops[0][1],32);assert.equal(crops[0][2],48);assert.equal(crops[0][3],96);assert.equal(crops[0][4],96);
+const data=context.test.data();assert.equal(data.coverage.successfullyModelChecked,0);assert.equal(data.evidence.length,1);assert.equal(data.model.localisation,'unavailable');context.test.clear();assert.equal(context.test.data().evidence.length,0);
+console.log('Passed: actual report handler, measured crop coordinates, escaped reviewer notes, missing-check disclosure, follow-up actions and clear-review disposal.');

@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {MODEL,escapeHTML,probabilities,tensorPixels,screenVerdict,frameTimes,normalizedRegion,pixelDifference,inspectHeader,nextSteps} from '../dist/auth-core.mjs';
+assert.equal(screenVerdict([]).status,'Check unavailable');assert.equal(screenVerdict([{Realism:.99,Deepfake:.01}]).status,'Inconclusive');assert.equal(screenVerdict([{Realism:.1,Deepfake:.9}]).status,'Model signal — review required');
+assert.match(screenVerdict([{Deepfake:.01}]).reason,/does not establish authenticity/);assert.throws(()=>probabilities([NaN,0]));assert.deepEqual(probabilities([10000,10000]),{Realism:.5,Deepfake:.5});
+const p=tensorPixels(new Uint8ClampedArray([0,128,255,255]),1);assert.equal(p[0],-1);assert.equal(p[2],1);assert.ok(Math.abs(p[1]-(128/255-.5)/.5)<1e-7);
+assert.deepEqual(frameTimes(100),[10,50,90]);assert.throws(()=>frameTimes(Infinity));
+assert.deepEqual(normalizedRegion(100,100,0,0,200,200),{x:0,y:0,width:.5,height:.5});assert.equal(normalizedRegion(1,1,1,10,200,200),null);
+const d=pixelDifference(new Uint8ClampedArray([0,10,255,255]),new Uint8ClampedArray([5,20,255,255]));assert.equal(d.meanAbsoluteRGB,5);assert.equal(d.maxAbsoluteRGB,10);assert.deepEqual([...d.pixels],[40,80,0,255]);
+assert.equal(escapeHTML('<script>"&'), '&lt;script&gt;&quot;&amp;');assert.ok(nextSteps('Inconclusive').some(x=>x.includes('independent forensic review')));
+assert.equal(inspectHeader(new Uint8Array([255,216,255,225,255,255])).fields.length,0);
+const png=new Uint8Array(8+12+20);png.set([137,80,78,71,13,10,26,10]);const view=new DataView(png.buffer);const payload=new TextEncoder().encode('Software\0Test editor');view.setUint32(8,payload.length);png.set(new TextEncoder().encode('tEXt'),12);png.set(payload,16);assert.equal(inspectHeader(png).fields[0].value,'Test editor');
+assert.equal(inspectHeader(new Uint8Array([0,1,2,3])).fields.length,0);assert.match(inspectHeader(png).scope,/Missing metadata proves nothing/);
+assert.equal(MODEL.labels[1],'Deepfake');
+console.log('Passed: class-output handling, no authentic verdict, preprocessing, sparse-frame coverage, pixel deltas, reviewer geometry, escaping and bounded metadata.');
